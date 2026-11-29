@@ -1,10 +1,8 @@
 FROM node:lts-alpine as build
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN npm install -g corepack@latest && corepack enable
 WORKDIR /tmp/repo
 COPY . .
-RUN pnpm install --frozen-lockfile && \
+RUN npm install -g "$(node -p "require('./package.json').packageManager")" && \
+  pnpm install --frozen-lockfile && \
   pnpm build
 
 FROM nginx:alpine
