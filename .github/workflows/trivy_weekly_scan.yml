@@ -17,8 +17,7 @@ jobs:
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: 'sakata1222/sql-formatter'
-          format: 'template'
-          template: '@/contrib/sarif.tpl'
+          format: 'sarif'
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy scan results to GitHub Security tab
