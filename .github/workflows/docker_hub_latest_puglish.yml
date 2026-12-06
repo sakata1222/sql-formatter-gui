@@ -37,6 +37,6 @@ jobs:
             context: ./
             file: ./Dockerfile
             push: ${{ env.PUBLISH == 'true' }}
-            # Each repo pushes to its own Docker Hub account; falls back to the
-            # repo owner when the secret is unavailable (e.g. PRs) to keep the tag valid.
-            tags: ${{ secrets.DOCKER_USERNAME || github.repository_owner }}/sql-formatter:latest
+            # Each repo pushes to its own Docker Hub account. Without the secret
+            # (build-only runs) the tag is just a valid placeholder and is never pushed.
+            tags: ${{ secrets.DOCKER_USERNAME || 'local' }}/sql-formatter:latest
