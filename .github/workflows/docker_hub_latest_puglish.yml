@@ -40,3 +40,5 @@ jobs:
             # Each repo pushes to its own Docker Hub account. Without the secret
             # (build-only runs) the tag is just a valid placeholder and is never pushed.
             tags: ${{ secrets.DOCKER_USERNAME || 'local' }}/sql-formatter:latest
+            cache-from: type=gha
+            cache-to: type=gha,mode=max
