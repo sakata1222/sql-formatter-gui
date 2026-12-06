@@ -1,9 +1,11 @@
-FROM node:lts-alpine as build
+FROM node:lts-alpine AS build
 WORKDIR /tmp/repo
-COPY . .
+# Install dependencies in their own layer so it stays cached unless the manifests change
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")" && \
-  pnpm install --frozen-lockfile && \
-  pnpm build
+  pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
 
 FROM nginx:alpine
 WORKDIR /etc/nginx/html/
