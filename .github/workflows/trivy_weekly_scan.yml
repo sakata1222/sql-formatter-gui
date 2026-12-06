@@ -14,8 +14,10 @@ jobs:
         run: docker pull sakata1222/sql-formatter
 
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
+          # Pin the action wrapper, but always scan with the latest Trivy release
+          version: 'latest'
           image-ref: 'sakata1222/sql-formatter'
           format: 'sarif'
           output: 'trivy-results.sarif'
