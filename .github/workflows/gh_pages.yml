@@ -1,7 +1,5 @@
 name: Deploy to GitHub Pages
 
-# PRs only build; the site is deployed from master (and manual runs).
-
 on:
   push:
     branches:
@@ -11,17 +9,9 @@ on:
       - master
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-# One Pages deployment at a time; queued runs are not cancelled mid-deploy.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  build:
-    name: Build
+  updates:
+    name: Deploy to GitHub pages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,27 +27,14 @@ jobs:
           cache: 'pnpm'
 
       - name: Build
-        run: |
+        run : |
           pnpm install --frozen-lockfile
           pnpm build --base=/sql-formatter-gui/
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: ./dist
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v5
+        # PRs only build; the site is deployed from master (and manual runs).
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
