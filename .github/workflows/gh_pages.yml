@@ -1,5 +1,8 @@
 name: Deploy to GitHub Pages
 
+# The site always serves master at the root and the latest run's branch under /staging/.
+# On a PR, /staging/ is that PR; after a merge, /staging/ matches master again.
+
 on:
   push:
     branches:
@@ -9,13 +12,34 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# One Pages deployment at a time; queued runs are not cancelled mid-deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  updates:
-    name: Deploy to GitHub pages
+  build:
+    name: Build ${{ matrix.site }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          # Production is always built from master, whatever triggered the run.
+          - site: production
+            ref: ${{ github.event.repository.default_branch }}
+            base: /sql-formatter-gui/
+          # Staging is built from the commit that triggered the run (empty ref = event's ref).
+          - site: staging
+            ref: ''
+            base: /sql-formatter-gui/staging/
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -27,12 +51,47 @@ jobs:
           cache: 'pnpm'
 
       - name: Build
-        run : |
+        run: |
           pnpm install --frozen-lockfile
-          pnpm build --base=/sql-formatter-gui/
+          pnpm build --base=${{ matrix.base }}
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.site }}
+          path: ./dist
+          retention-days: 1
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    # Fork PRs get no Pages/OIDC token, so they only build.
+    if: github.event.pull_request.head.repo.fork != true
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download production
+        uses: actions/download-artifact@v8
+        with:
+          name: production
+          path: ./site
+
+      - name: Download staging
+        uses: actions/download-artifact@v8
+        with:
+          name: staging
+          path: ./site/staging
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./site
 
       - name: Deploy
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
+        id: deployment
+        uses: actions/deploy-pages@v5

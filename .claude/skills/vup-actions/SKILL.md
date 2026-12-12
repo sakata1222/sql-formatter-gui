@@ -9,7 +9,7 @@ description: Bumps every GitHub Action referenced in .github/workflows/*.yml to 
 
 ## Pinning conventions (keep them)
 
-- **Major-version tags** (`@v7`) for actions that publish moving major tags. That covers `actions/*`, `docker/*`, `github/codeql-action/*`, `pnpm/action-setup`, `peaceiris/actions-gh-pages` and `peter-evans/create-pull-request`. Bump only when a new major exists.
+- **Major-version tags** (`@v7`) for actions that publish moving major tags. That covers `actions/*`, `docker/*`, `github/codeql-action/*`, `pnpm/action-setup` and `peter-evans/create-pull-request`. Bump only when a new major exists.
 - **`aquasecurity/trivy-action`** has no major tags. Its master branch only bumps the default Trivy version, and its release tags lag behind. Pin it to the latest exact release tag (`@v0.x.y`), and keep `version: 'latest'` so the scan always uses the newest Trivy. Never pin it to `@master`.
 - **Don't pin to branches** (`@master`, `@main`) for any action.
 - **Not in scope:** `node-version: 'lts/*'` in `actions/setup-node`, and the Docker base images in the `Dockerfile` (`node:lts-alpine`, `nginx:alpine`). Those already follow the latest automatically.
