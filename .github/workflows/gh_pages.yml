@@ -32,7 +32,9 @@ jobs:
           pnpm build --base=/sql-formatter-gui/
 
       - name: Deploy
-        uses: peaceiris/actions-gh-pages@v4
+        # PRs only build; the site is deployed from master (and manual runs).
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
