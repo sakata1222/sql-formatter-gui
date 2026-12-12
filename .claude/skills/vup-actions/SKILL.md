@@ -5,7 +5,7 @@ description: Bumps every GitHub Action referenced in .github/workflows/*.yml to 
 
 # VUP GitHub Actions
 
-"VUP" here means bumping every `uses:` reference in `.github/workflows/*.yml` to its latest release, all at once, matching past sweeps like `de458fe chore: update github actions`. It is the workflow counterpart of the `vup-oss` skill (which handles `package.json`). Do both in separate PRs.
+"VUP" here means bumping every `uses:` reference in `.github/workflows/*.yml` to its latest release, all at once, matching past sweeps like `de458fe chore: update github actions`. It is the workflow counterpart of the `vup-oss` skill (which handles `package.json`). When run alone, deliver it as its own PR. When the user asks to update everything, the `vup-all` skill runs both, plus pnpm, in one PR with one commit per area.
 
 ## Pinning conventions (keep them)
 
