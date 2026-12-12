@@ -1,7 +1,6 @@
 name: Deploy to GitHub Pages
 
-# The site always serves master at the root and the latest run's branch under /staging/.
-# On a PR, /staging/ is that PR; after a merge, /staging/ matches master again.
+# PRs only build; the site is deployed from master (and manual runs).
 
 on:
   push:
@@ -22,24 +21,11 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ matrix.site }}
+    name: Build
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          # Production is always built from master, whatever triggered the run.
-          - site: production
-            ref: ${{ github.event.repository.default_branch }}
-            base: /sql-formatter-gui/
-          # Staging is built from the commit that triggered the run (empty ref = event's ref).
-          - site: staging
-            ref: ''
-            base: /sql-formatter-gui/staging/
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          ref: ${{ matrix.ref }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -53,20 +39,17 @@ jobs:
       - name: Build
         run: |
           pnpm install --frozen-lockfile
-          pnpm build --base=${{ matrix.base }}
+          pnpm build --base=/sql-formatter-gui/
 
-      - name: Upload build
-        uses: actions/upload-artifact@v7
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: ${{ matrix.site }}
           path: ./dist
-          retention-days: 1
 
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    # Fork PRs get no Pages/OIDC token, so they only build.
-    if: github.event.pull_request.head.repo.fork != true
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -75,23 +58,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Download production
-        uses: actions/download-artifact@v8
-        with:
-          name: production
-          path: ./site
-
-      - name: Download staging
-        uses: actions/download-artifact@v8
-        with:
-          name: staging
-          path: ./site/staging
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: ./site
-
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
