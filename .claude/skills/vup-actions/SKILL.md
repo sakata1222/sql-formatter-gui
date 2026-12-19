@@ -10,7 +10,6 @@ description: Bumps every GitHub Action referenced in .github/workflows/*.yml to 
 ## Pinning conventions (keep them)
 
 - **Major-version tags** (`@v7`) for actions that publish moving major tags. That covers `actions/*`, `docker/*`, `github/codeql-action/*`, `pnpm/action-setup` and `peter-evans/create-pull-request`. Bump only when a new major exists.
-- **`peaceiris/actions-gh-pages`** gets a write token from an individual maintainer, so pin it to the full commit SHA of its latest release tag with the version as a comment (`@<sha> # v4.1.0`), as GitHub's secure-use guide recommends. To bump, take the peeled commit (`refs/tags/vX.Y.Z^{}`) from `git ls-remote` and update both the SHA and the comment.
 - **`aquasecurity/trivy-action`** has no major tags. Its master branch only bumps the default Trivy version, and its release tags lag behind. Pin it to the latest exact release tag (`@v0.x.y`), and keep `version: 'latest'` so the scan always uses the newest Trivy. Never pin it to `@master`.
 - **Don't pin to branches** (`@master`, `@main`) for any action.
 - **Not in scope:** `node-version: 'lts/*'` in `actions/setup-node`, and the Docker base images in the `Dockerfile` (`node:lts-alpine`, `nginx:alpine`). Those already follow the latest automatically.
@@ -32,5 +31,5 @@ description: Bumps every GitHub Action referenced in .github/workflows/*.yml to 
 5. **Validate statically.** Run `actionlint` on all workflows (download a release binary from `rhysd/actionlint` if it isn't installed) and fix anything it reports. Also read the logs of the last runs for deprecation warnings (`##[warning]`, "deprecated").
 
 6. **Deliver as a PR to `master`** (the default branch), since cloud sessions don't keep uncommitted changes. In the PR body, list each bump (`old → new`), call out major bumps and any `with:` changes, and say how each workflow gets verified:
-   - `gh_pages.yml` and `docker_hub_latest_puglish.yml` run on the PR itself, so check their results there.
+   - `gh_pages.yml` and `docker_hub_latest_puglish.yml` run on the PR itself, so check their results there. On a PR, `gh_pages.yml` only builds; its deploy job (`actions/deploy-pages`) runs after merge to `master`, so check that run too.
    - `trivy_weekly_scan.yml` (schedule + dispatch) and `package_update.yml` (dispatch only) don't run on PRs. After merge, dispatch them on `master` (`gh api -X POST repos/<owner>/<repo>/actions/workflows/<file>/dispatches -f ref=master`) and confirm they succeed. `package_update.yml` opens an "Automated package update" PR as a side effect, so ask the user before dispatching it.

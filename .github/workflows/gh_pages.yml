@@ -1,5 +1,8 @@
 name: Deploy to GitHub Pages
 
+# PRs only build; the site is deployed from master (and manual runs)
+# with the official Pages actions. Requires Settings > Pages > Source = "GitHub Actions".
+
 on:
   push:
     branches:
@@ -9,9 +12,12 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  updates:
-    name: Deploy to GitHub pages
+  build:
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,14 +33,31 @@ jobs:
           cache: 'pnpm'
 
       - name: Build
-        run : |
+        run: |
           pnpm install --frozen-lockfile
           pnpm build --base=/sql-formatter-gui/
 
-      - name: Deploy
-        # PRs only build; the site is deployed from master (and manual runs).
-        if: github.event_name != 'pull_request'
-        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
+          path: ./dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One Pages deployment at a time; a running deploy is never cancelled.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
